@@ -9,3 +9,8 @@
 .cxx
 local.properties
 .kotlin
+
+# Firma del APK: la rúbrica pide entregar firma/silomonitor.jks y keystore.properties,
+# por eso solo se ignoran otras llaves y la carpeta de salida del asistente de Android Studio.
+*.keystore
+/app/release/
