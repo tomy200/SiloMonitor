@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.silomonitor.ui.components.ClimaCard
+import com.example.silomonitor.viewmodel.ClimaViewModel
 import com.example.silomonitor.data.local.entity.IncidenciaEntity
 import com.example.silomonitor.data.local.entity.MovimientoEntity
 import com.example.silomonitor.domain.CalculosSilo
@@ -109,6 +112,7 @@ fun DetalleSiloScreen(
                 ) {
                     CabeceraSilo(silo)
                     DatosOperativos(silo)
+                    TarjetaClima(silo.granjaId)
                     Acciones(estado.rol, { onRegistrarMovimiento(silo.id) }, { onReportarIncidencia(silo.id) })
                 }
                 Column(
@@ -134,12 +138,22 @@ fun DetalleSiloScreen(
                 CabeceraSilo(silo)
                 Acciones(estado.rol, { onRegistrarMovimiento(silo.id) }, { onReportarIncidencia(silo.id) })
                 DatosOperativos(silo)
+                TarjetaClima(silo.granjaId)
                 TarjetaHistorial(estado.historial)
                 TarjetaMovimientos(estado.movimientos, silo.capacidadKg)
                 TarjetaIncidencias(estado.incidencias)
             }
         }
     }
+}
+
+/** Clima de la granja del silo (API externa), con su propio ViewModel. */
+@Composable
+private fun TarjetaClima(granjaId: Int) {
+    val climaViewModel: ClimaViewModel = viewModel(factory = ClimaViewModel.Factory)
+    val clima by climaViewModel.estado.collectAsState()
+    LaunchedEffect(granjaId) { climaViewModel.cargar(granjaId) }
+    ClimaCard(estado = clima, onReintentar = climaViewModel::reintentar)
 }
 
 @Composable
