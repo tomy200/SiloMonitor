@@ -1,126 +1,97 @@
 # SiloMonitor — Monitoreo de alimento en silos
 
-Aplicación móvil Android (Kotlin + Jetpack Compose + Material 3) para que **operarios, supervisores y jefaturas** de una empresa avícola y ganadera consulten desde terreno el nivel de alimento de cada silo, identifiquen niveles críticos, reciban alertas, revisen históricos de consumo y registren movimientos e incidencias.
+Aplicación móvil Android (**Kotlin + Jetpack Compose + Material 3**) conectada a un **microservicio propio en Spring Boot** y a una **API externa de clima**, para que operarios, supervisores y jefaturas de una empresa avícola y ganadera controlen el alimento de sus silos, reciban alertas antes de que se vacíen y registren cargas, descargas e incidencias desde terreno.
 
-> Proyecto de la **Evaluación Parcial 2 — DSY1105 Desarrollo de Aplicaciones Móviles** (Duoc UC), basado en el **Caso 3: Monitoreo de alimento en silos**. Es la base del proyecto para la Evaluación Final Transversal (EFT).
-
-## Integrantes
-
-| Nombre | Rol en el equipo | Usuario GitHub |
-|---|---|---|
-| Tomás González Llanos | Capa de datos (Room, DataStore, API simulada), reglas de negocio, validaciones y recursos nativos (cámara, galería, notificaciones, vibración) | [@tomy200](https://github.com/tomy200) |
-| Antonio Espinoza | Diseño visual Material 3, navegación, formularios y animaciones | [@antonioespinoza10](https://github.com/antonioespinoza10) |
-
-**Sección:** DSY1105 Desarrollo de Aplicaciones Móviles (003D) · **Equipo:** N° _(por confirmar)_ · **Docente:** Fernando Sepúlveda Campos
+> **DSY1105 Desarrollo de Aplicaciones Móviles · Duoc UC · Sección 003D** — Caso 3: *Monitoreo de alimento en silos*.
+> Versión **2.0**: Evaluación Parcial 4 (consumo de API externa, microservicio Spring Boot, pruebas unitarias, APK firmado y documentación técnica).
+>
+> 📄 [Documentación técnica](docs/DOCUMENTACION_TECNICA.md) · 🧩 [Microservicio silos-service](backend/silos-service/README.md) · 🔐 [Firma del APK](docs/FIRMA_APK.md)
 
 ---
 
-## Problema que resuelve
+## 1. Nombre del proyecto
 
-Hoy el seguimiento de niveles, cargas, descargas y consumos no está centralizado en una app móvil, lo que retrasa las reposiciones y aumenta el riesgo de desabastecimiento. SiloMonitor permite:
+**SiloMonitor**: app móvil + microservicio `silos-service` para el monitoreo de alimento en silos.
 
-- Consultar el nivel de alimento por **granja y silo** con su porcentaje de capacidad.
-- Identificar de inmediato los silos en **estado normal, advertencia o crítico**.
-- Recibir **notificaciones** cuando un silo requiere reposición.
-- Revisar el **historial de niveles** y la **autonomía** (días restantes) de cada silo.
-- Registrar **cargas, descargas y consumos** y reportar **incidencias con foto**.
-- Trabajar con **conectividad limitada**: los datos quedan guardados en el teléfono.
+## 2. Integrantes
 
-## Funcionalidades implementadas
+| Nombre | Rol en el equipo | GitHub |
+|---|---|---|
+| Tomás González Llanos | App móvil: datos (Room, DataStore, Retrofit), reglas de negocio, validaciones, recursos nativos, pruebas unitarias y firma del APK | [@tomy200](https://github.com/tomy200) |
+| Antonio Espinoza | Microservicio Spring Boot, diseño Material 3, navegación, formularios y pantalla Administrar silos | [@antonioespinoza10](https://github.com/antonioespinoza10) |
+
+**Docente:** Fernando Sepúlveda Campos · **Sede:** Melipilla · **Equipo:** N° _(por confirmar)_
+**Trello:** https://trello.com/b/Wjt5M7IE/silomonitor
+
+---
+
+## 3. Funcionalidades
 
 | Módulo | Detalle |
 |---|---|
-| Inicio de sesión | Usuarios de prueba o cuentas creadas en la app. Validación por campo, contraseña con hash SHA-256, opción "mantener sesión" (DataStore). |
-| Registro de cuenta | Formulario con nombre, correo, contraseña (mín. 8 caracteres con letras y números), confirmación y **elección del cargo**: operario, supervisor o jefatura. No permite correos repetidos y deja la sesión iniciada. |
-| Roles y permisos | **Operario**: consulta y registra movimientos/incidencias. **Supervisor**: además atiende alertas. **Jefatura**: solo consulta resúmenes e históricos. |
-| Resumen general | Indicadores animados (silos totales, normales, en advertencia, críticos), alimento disponible global, prioridad de reposición y estado por granja. |
-| Silos por granja | 3 granjas × 4 silos (12 silos simulados). Filtros por granja y estado, indicador gráfico del silo, deslizar para actualizar (API simulada). |
-| Detalle del silo | Nivel animado, consumo diario estimado, días restantes, gráfico de historial de 14 días con umbrales, últimos movimientos e incidencias. |
-| Registrar movimiento | Formulario validado de carga / descarga / consumo con vista previa del nivel resultante y aviso si generará una alerta. |
-| Reportar incidencia | Tipo, prioridad, descripción y foto desde **cámara o galería** (obligatoria si la prioridad es alta). |
-| Alertas | Activas / atendidas, badge en la barra de navegación, el supervisor las marca como atendidas y se cierran solas al reponer el silo. |
-| Perfil | Foto de perfil (cámara/galería), permisos del rol, preferencias guardadas (tema oscuro, notificaciones, vibración), modo "sin conexión" de demostración y cierre de sesión. |
+| Inicio de sesión y registro | Validación por campo, contraseña con hash SHA-256, "mantener sesión" (DataStore) y registro con elección del cargo: operario, supervisor o jefatura. |
+| Roles y permisos | **Operario:** registra movimientos e incidencias. **Supervisor:** además atiende alertas y **administra los silos del servidor**. **Jefatura:** solo consulta. |
+| Resumen general | Indicadores animados (silos normales, en advertencia y críticos), alimento disponible, prioridad de reposición y estado por granja. Botón **Actualizar** contra el microservicio. |
+| Silos por granja | 3 granjas y 12 silos, con filtros por granja y estado e indicador gráfico. Se desliza hacia abajo para sincronizar. |
+| Detalle del silo | Nivel animado, días restantes, gráfico de 14 días, movimientos, incidencias y **clima actual de la granja (API externa)** con recomendaciones para el alimento. |
+| Registrar movimiento | Carga, descarga o consumo con validaciones y vista previa del nivel. **Se envía al microservicio** (POST); sin conexión se guarda en el teléfono. |
+| **Administrar silos (CRUD)** | El supervisor **crea, edita y elimina** silos en el microservicio desde la app (GET, POST, PUT y DELETE), con formulario validado y confirmación antes de eliminar. |
+| Reportar incidencia | Tipo, prioridad, descripción y foto con **cámara o galería** (obligatoria si la prioridad es alta). |
+| Alertas | Activas y atendidas, con notificación y vibración cuando un silo empeora. Se cierran solas al reponer el silo. |
+| Perfil | Foto de perfil, preferencias (tema, notificaciones, vibración), **conexión con el servidor** (activar, dirección validada y "Probar conexión") y cierre de sesión. |
 
-### Reglas de negocio
-
-1. **Estado del silo** según su porcentaje de llenado: Normal **> 30 %**, Advertencia **20 % – 30 %**, Crítico **< 20 %**.
-2. Una **carga** no puede superar la capacidad libre del silo; una **descarga o consumo** no puede superar el alimento disponible.
-3. Toda **descarga** debe indicar su motivo.
-4. Una incidencia de **prioridad alta** requiere foto como evidencia.
-5. Cuando un silo **empeora de estado** se crea una alerta y se envía una notificación; cuando **vuelve a normal** tras una carga, sus alertas activas se cierran automáticamente.
-6. **Días restantes** = alimento disponible ÷ consumo promedio diario de los últimos 7 días.
-7. Solo **operarios y supervisores** registran movimientos e incidencias; solo **supervisores** atienden alertas.
-8. Al **crear una cuenta** el usuario elige su cargo, y ese cargo define sus permisos. No puede haber dos cuentas con el mismo correo.
+**Reglas de negocio:** Normal **> 30 %**, Advertencia **20 – 30 %**, Crítico **< 20 %**. Una carga no puede superar la capacidad libre, ni una descarga o consumo el alimento disponible. Toda descarga lleva motivo, y una incidencia de prioridad alta requiere foto. Las reglas se aplican en la app y también en el microservicio.
 
 ---
 
-## Requisitos de la pauta y dónde se cumplen
+## 4. Endpoints utilizados
 
-| Requisito (Ev. Parcial 2) | Implementación | Archivos principales |
+### API externa — Open-Meteo (clima por granja)
+
+| Método | URL | Uso en la app |
 |---|---|---|
-| Diseño visual con Material 3 | Esquema de colores propio claro/oscuro, colores semánticos por estado, tipografía con jerarquía, tarjetas, chips y barras de navegación M3. | `ui/theme/`, `ui/components/` |
-| Diseño adaptable (Guía 9) | `WindowSizeClass`: barra inferior en celular y barra lateral (NavigationRail) en tablet; grilla de 1, 2 o 3 columnas; detalle en dos paneles en pantallas expandidas; previews Compact/Medium/Expanded. | `ui/utils/WindowSizeUtils.kt`, `navigation/AppNavigation.kt`, `ResumenScreen.kt` |
-| Navegación funcional (Guía 10) | `sealed class Screen` con rutas tipadas y argumentos, `NavigationEvent` emitidos por `MainViewModel`, `NavHost` con transiciones animadas, TopAppBar con botón volver. | `navigation/` , `viewmodel/MainViewModel.kt` |
-| Formularios validados con íconos y mensajes | Login, registro de cuenta, registrar movimiento y reportar incidencia. Cada campo muestra ícono de error/válido, mensaje en `supportingText`, contador de caracteres y validación en vivo después del primer envío. | `ui/components/CampoFormulario.kt`, `ui/screens/login`, `registro`, `movimiento`, `incidencia` |
-| Validaciones desde la lógica (desacopladas) | Todas las reglas están en `Validadores` (funciones puras) y las usan los ViewModels; la UI solo muestra el resultado. Cubiertas con pruebas unitarias. | `domain/validation/Validadores.kt`, `app/src/test/` |
-| Gestión de estado | `data class` de estado por pantalla, `MutableStateFlow` + `update`, `collectAsState`, `combine`/`stateIn`, `rememberSaveable`, `derivedStateOf`, eventos de una sola vez con `SharedFlow`. | `model/*UiState.kt`, `viewmodel/` |
-| Almacenamiento local | **Room (SQLite)** para granjas, silos, movimientos, alertas, incidencias y usuarios. **DataStore Preferences** para sesión y preferencias (Guía 12). Funciona sin conexión. | `data/local/`, `data/preferences/` |
-| Recursos nativos (mín. 2) | **Cámara** (TakePicture + FileProvider + permiso en tiempo de ejecución), **Galería** (GetContent), **Notificaciones** (canal + permiso POST_NOTIFICATIONS en Android 13+) y **Vibración** (feedback háptico). | `ui/components/SelectorImagen.kt`, `util/NotificacionHelper.kt`, `util/VibracionHelper.kt`, `AndroidManifest.xml` |
-| Animaciones | Splash con rebote, transiciones entre pantallas, nivel del silo que sube/baja, colores animados por estado, ícono crítico que pulsa, KPIs que cuentan, gráfico que se dibuja, sacudida del formulario con errores, `AnimatedVisibility` en mensajes, `AnimatedContent` en botones, `animateItem` en listas. | `ui/components/`, `ui/screens/` |
-| Estructura modular MVVM | Carpetas por capa: `model`, `viewmodel`, `repository`, `data`, `domain`, `navigation`, `ui`, `util`. Inyección manual de dependencias en `ContenedorApp`. | ver árbol abajo |
-| API (caso) | `SiloApiSimulada` imita el sistema de monitoreo (demora de red y falla controlada). Solo el repositorio la conoce, así que puede reemplazarse por Retrofit en la EFT. | `data/remote/SiloApiSimulada.kt` |
+| GET | `https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&timezone=America/Santiago` | Tarjeta **"Clima en la granja"** en el detalle de cada silo (Melipilla, San Pedro y Alhué). Se consume con Retrofit y no se mezcla con los datos locales ni con el microservicio. |
+
+### Microservicio propio — `silos-service` (Spring Boot, puerto 8080)
+
+| Método | Endpoint | Qué hace | Uso en la app |
+|---|---|---|---|
+| GET | `/api/estado` | Estado del servicio | Perfil → **Probar conexión** |
+| GET | `/api/granjas` | Lista las granjas | Administrar silos (formulario) |
+| GET | `/api/silos` · `?granjaId=` | Lista los silos con nivel y estado | **Actualizar** niveles y lista de Administrar silos |
+| GET | `/api/silos/{id}` | Un silo | — |
+| **POST** | `/api/silos` | **Crea** un silo | Administrar silos → *Nuevo silo* |
+| **PUT** | `/api/silos/{id}` | **Edita** nombre, alimento, capacidad y consumo | Administrar silos → *Editar* |
+| **DELETE** | `/api/silos/{id}` | **Elimina** el silo con sus movimientos y alertas | Administrar silos → *Eliminar* |
+| GET | `/api/silos/{id}/movimientos` | Historial del silo | — |
+| **POST** | `/api/silos/{id}/movimientos` | Registra una carga, descarga o consumo | **Registrar movimiento** |
+| GET | `/api/alertas` · `?activas=true` | Lista las alertas | — |
+| PUT | `/api/alertas/{id}/atender` | Atiende una alerta | — |
+| DELETE | `/api/alertas/{id}` | Elimina una alerta | — |
+| POST | `/api/simulacion/avanzar?horas=24` | Adelanta el consumo (demo) | `backend/simular-un-dia.bat` |
+| POST | `/api/simulacion/reiniciar` | Vuelve a los datos de demostración | — |
+
+Errores con un formato único: **400** (datos inválidos, con el error de cada campo), **404** (no existe), **409** (código repetido) y **422** (rompe una regla de negocio). La app muestra el mensaje que envía el servidor.
 
 ---
 
-## Arquitectura (MVVM)
+## 5. Pasos para ejecutar
 
-```
-UI (Compose)  ──observa──▶  ViewModel (StateFlow)  ──usa──▶  Repository  ──▶  Room · DataStore · API simulada
-     ▲                              │
-     └──────── eventos ◀────────────┘
-```
+### Requisitos
+- **Android Studio** Ladybug o más reciente (trae el JDK 21 que usa también el microservicio).
+- Un celular Android 8.0+ con **depuración USB**, o un emulador.
 
-```
-app/src/main/java/com/example/silomonitor/
-├── MainActivity.kt              # Única Activity (Compose + tema + tamaño de ventana)
-├── SiloMonitorApp.kt            # Application: crea dependencias y canal de notificaciones
-├── ContenedorApp.kt             # Inyección manual de dependencias
-├── data/
-│   ├── local/                   # Room: SiloDatabase, entity/, dao/
-│   ├── preferences/             # DataStore: sesión y preferencias
-│   ├── remote/                  # API simulada del sistema de monitoreo
-│   └── seed/                    # Datos ficticios (3 granjas, 12 silos, 14 días de historial)
-├── domain/
-│   ├── CalculosSilo.kt          # Reglas: porcentaje, estado, consumo, días restantes
-│   └── validation/Validadores.kt
-├── model/                       # Enums, modelos de presentación y UiState de cada pantalla
-├── navigation/                  # Screen (rutas), NavigationEvent, AppNavigation (NavHost)
-├── repository/                  # SiloRepository, UsuarioRepository
-├── viewmodel/                   # Un ViewModel por pantalla + MainViewModel
-├── ui/
-│   ├── components/              # CampoFormulario, SiloIndicador, GraficoHistorial, ImagenInteligente…
-│   ├── screens/                 # splash, login, resumen, silos, detalle, movimiento, incidencia, alertas, perfil
-│   ├── theme/                   # Colores, tipografía, colores de estado
-│   └── utils/WindowSizeUtils.kt
-└── util/                        # Notificaciones, vibración, imágenes, formatos, seguridad
-```
+### a) Microservicio `silos-service`
+1. Doble clic en **`backend/silos-service/iniciar-servidor.bat`**. La primera vez descarga Maven y las dependencias.
+   - O desde la Terminal de Android Studio: `cd backend\silos-service` y luego `.\iniciar-servidor.bat`
+   - O en IntelliJ IDEA: abrir `backend/silos-service` y ejecutar `SilosServiceApplication`.
+2. Esperar `Started SilosServiceApplication` y revisar <http://localhost:8080/api/estado> → `"estado":"OK"`.
+3. La base de datos **H2 queda guardada** en `backend/silos-service/data/`, así que los datos se mantienen al reiniciar. Consola: <http://localhost:8080/h2-console>.
 
-## Tecnologías
-
-Kotlin 2.0 · Jetpack Compose (BOM 2024.12) · Material 3 · Navigation Compose · ViewModel + StateFlow · Coroutines · Room 2.6 (KSP) · DataStore Preferences · Coil · Material 3 Window Size Classes · JUnit 4.
-
----
-
-## Cómo ejecutar
-
-1. Clonar el repositorio:
-   ```bash
-   git clone https://github.com/tomy200/SiloMonitor.git
-   ```
-2. Abrir la carpeta en **Android Studio** (Ladybug o más reciente) y esperar a que Gradle sincronice (descarga las dependencias la primera vez).
-3. Crear un emulador en **Device Manager** (recomendado: Pixel con Android 13/14, API 33+) o conectar un teléfono con depuración USB.
-4. Presionar **Run ▶ 'app'**.
-5. Ingresar con uno de los usuarios de prueba (también aparecen en la pantalla de login; tocar uno completa el formulario):
+### b) App móvil
+1. Abrir la carpeta del proyecto en **Android Studio** (File → Open) y esperar la sincronización de Gradle. Si lo pide, elegir **"Use JVM 21"**.
+2. Conectar el celular por cable (o abrir el emulador) y ejecutar **`backend/conectar-celular.bat`**, que hace `adb reverse tcp:8080 tcp:8080`.
+3. Presionar **▶ Run 'app'** e ingresar con un usuario de prueba:
 
 | Rol | Correo | Contraseña |
 |---|---|---|
@@ -128,32 +99,82 @@ Kotlin 2.0 · Jetpack Compose (BOM 2024.12) · Material 3 · Navigation Compose 
 | Supervisor | `supervisor@silomonitor.test` | `Super1234` |
 | Jefatura | `jefatura@silomonitor.test` | `Jefatura123` |
 
-6. Aceptar el permiso de notificaciones. Para probar la cámara, usar un dispositivo físico o la cámara virtual del emulador.
+4. En **Perfil → Servidor**, la dirección es `http://localhost:8080/` → **Probar conexión**.
+5. Como supervisor: **Perfil → Administrar silos en el servidor** para el CRUD.
 
-**Pruebas unitarias:** clic derecho en `app/src/test/java` → *Run Tests* (o `./gradlew test`).
+### c) Instalar el APK firmado (sin Android Studio)
+Copiar **`entrega/SiloMonitor-v2.0-firmado.apk`** al celular e instalarlo. Si antes se instaló la versión de *Run*, hay que desinstalarla primero, porque tiene otra firma.
 
-### Guion sugerido para la demostración
+### d) Pruebas
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Pruebas unitarias de la app | Clic derecho en `app/src/test/java` → *Run Tests*, o `gradlew testDebugUnitTest` | **128 pruebas**, todas pasan |
+| Cobertura de la lógica (Kover) | `gradlew koverHtmlReportDebug` → `app/build/reports/kover/htmlDebug/index.html` · `gradlew koverVerifyDebug` exige un mínimo de 80 % | **96,8 % de líneas** |
+| Pruebas de interfaz | Con el celular conectado: clic derecho en `app/src/androidTest/java` → *Run Tests* | 3 pruebas (Compose UI Test) |
+| Pruebas del microservicio | `cd backend\silos-service` → `mvnw.cmd test` | **18 pruebas**, todas pasan |
 
-1. Login como **Supervisor** → Resumen (indicadores animados y prioridad de reposición).
-2. Silos → filtrar por "Crítico" → abrir **Silo A-01** (gráfico de historial, autonomía de ~1 día).
-3. Abrir **Silo P-03** (54 %) → Registrar movimiento: intentar una **descarga** sin motivo o con más kilos de los disponibles (ver validaciones y sacudida) y luego registrar un **consumo de 9000 kg** → el silo queda en ~18 % (crítico): alerta, vibración y notificación.
-4. Alertas → **Registrar carga** de 12000 kg sobre P-03 → vuelve a ~66 % y la alerta se cierra sola.
-5. Reportar una **incidencia de prioridad alta** con foto de la cámara.
-6. Perfil → activar **Simular sin conexión** y deslizar para actualizar en Silos (los datos siguen disponibles).
-7. Cerrar sesión e ingresar como **Jefatura** (solo consulta: no ve botones de registro).
+Herramientas: **Kotest + MockK + kotlinx-coroutines-test** (ViewModels y repositorios), **Robolectric** (repositorios con Room real en memoria), **JUnit 4/5**, **MockMvc** y **Mockito** (microservicio). El detalle está en la [documentación técnica](docs/DOCUMENTACION_TECNICA.md#6-pruebas-y-cobertura).
 
 ---
 
+## 6. APK firmado y llave (.jks)
+
+| Archivo | Ubicación |
+|---|---|
+| APK release firmado | [`entrega/SiloMonitor-v2.0-firmado.apk`](entrega/SiloMonitor-v2.0-firmado.apk) |
+| Llave (KeyStore) | [`firma/silomonitor.jks`](firma/silomonitor.jks) — alias `silomonitor`, RSA 2048, válida por 25 años |
+| Configuración de la firma | [`keystore.properties`](keystore.properties) + `signingConfigs` en [`app/build.gradle.kts`](app/build.gradle.kts) |
+
+Para regenerarlo: `gradlew assembleRelease` (firma automática con `keystore.properties`), o **Build → Generate Signed App Bundle or APK → APK → `firma/silomonitor.jks` → release**. Paso a paso, verificación y reflexión de seguridad: [`docs/FIRMA_APK.md`](docs/FIRMA_APK.md).
+
+![Verificación de la firma del APK y del .jks](docs/capturas/verificacion_firma_apk.png)
+
+<!-- Agrega aquí tus capturas de Android Studio: -->
+<!-- ![Generate Signed APK](docs/capturas/android_studio_firma.png) -->
+
+---
+
+## Arquitectura
+
+```
+App Android (MVVM)
+UI (Compose) ──▶ ViewModel (StateFlow) ──▶ Repository ──▶ Room · DataStore
+                                                └──▶ Retrofit ──▶ silos-service (Spring Boot + H2)
+                                                └──▶ Retrofit ──▶ Open-Meteo (API externa)
+```
+
+```
+SiloMonitor/
+├── app/                         # App Android (Kotlin + Compose)
+│   └── src/main/java/com/example/silomonitor/
+│       ├── data/                # Room, DataStore, Retrofit (remote/) y datos de demostración
+│       ├── domain/              # Reglas y validaciones (funciones puras)
+│       ├── model/               # Modelos y UiState de cada pantalla
+│       ├── navigation/          # Rutas (sealed class Screen) y NavHost
+│       ├── repository/          # SiloRepository, UsuarioRepository, ClimaRepository, AdminSilosRepository
+│       ├── viewmodel/           # Un ViewModel por pantalla
+│       └── ui/                  # Pantallas y componentes Material 3
+├── backend/
+│   ├── silos-service/           # Microservicio Spring Boot (controller → service → repository → H2)
+│   ├── conectar-celular.bat     # adb reverse para el celular por cable
+│   └── simular-un-dia.bat       # adelanta 24 h de consumo (demo de alertas)
+├── firma/silomonitor.jks        # Llave de firma
+├── entrega/                     # APK firmado
+└── docs/                        # Documentación técnica, firma y capturas
+```
+
+**Tecnologías:** Kotlin 2.0 · Compose (BOM 2024.12) · Material 3 · Navigation Compose · StateFlow · Coroutines · Room 2.6 · DataStore · Retrofit 2.11 + Gson + OkHttp · Coil · Kotest 5.9 · MockK · Robolectric · Kover · Compose UI Test — **Microservicio:** Java 17 · Spring Boot 3.3 · Spring Data JPA · Bean Validation · H2 · JUnit 5 · MockMvc · Mockito.
+
 ## Trabajo colaborativo
 
-- **Repositorio:** https://github.com/tomy200/SiloMonitor
-- **Tablero Trello:** https://trello.com/b/Wjt5M7IE/silomonitor (listas: Por hacer · En curso · Finalizado)
-- Ramas por funcionalidad (`feature/...`) integradas a `main` mediante Pull Requests.
-- El checklist de entrega está en [`docs/CHECKLIST_ENTREGA.md`](docs/CHECKLIST_ENTREGA.md).
-- El detalle de tareas, ramas y commits está en [`docs/PLAN_TRABAJO.md`](docs/PLAN_TRABAJO.md) y el informe del proyecto en [`docs/INFORME_PROYECTO.md`](docs/INFORME_PROYECTO.md).
+- **Repositorio:** https://github.com/tomy200/SiloMonitor (público, con acceso del docente).
+- **Trello:** https://trello.com/b/Wjt5M7IE/silomonitor, con las listas *Por hacer · En curso · Finalizado*. Cada tarjeta tiene un responsable y el enlace a su commit.
+- **GitHub Actions** compila la app, ejecuta las pruebas de la app y del microservicio, y genera el APK en cada push a `main`.
+- El plan de trabajo está en [`docs/PLAN_TRABAJO.md`](docs/PLAN_TRABAJO.md).
 
 ## Próximos pasos (EFT)
 
-- Reemplazar la API simulada por una API REST real (Retrofit) manteniendo Room como caché offline.
-- Sincronización periódica en segundo plano (WorkManager) para generar alertas sin abrir la app.
-- Pruebas de interfaz con Compose UI Test.
+- Segundo microservicio **`usuarios-service`** para validar el login y el registro en el servidor.
+- Atender y eliminar alertas desde la app contra el servidor (los endpoints ya existen).
+- Reenvío automático (WorkManager) de los movimientos que quedaron sin conexión.
+- Publicar el microservicio con HTTPS y una base de datos MySQL/PostgreSQL.
