@@ -3,6 +3,7 @@ package com.example.silomonitor.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.silomonitor.ContenedorApp
 import com.example.silomonitor.SiloMonitorApp
 import com.example.silomonitor.model.Sesion
 import com.example.silomonitor.navigation.NavigationEvent
@@ -19,9 +20,12 @@ import kotlinx.coroutines.launch
  * ViewModel principal (Guía 10): centraliza los eventos de navegación y el estado global
  * (tema, sesión y cantidad de alertas activas para el badge de la barra inferior).
  */
-class MainViewModel(application: Application) : AndroidViewModel(application) {
+class MainViewModel @JvmOverloads constructor(
+    application: Application,
+    /** Dependencias; en las pruebas se reemplazan por simulacros (MockK). */
+    private val contenedor: ContenedorApp = (application as SiloMonitorApp).contenedor
+) : AndroidViewModel(application) {
 
-    private val contenedor = (application as SiloMonitorApp).contenedor
 
     private val _navigationEvents = MutableSharedFlow<NavigationEvent>()
     // Expone los eventos como un flujo de solo lectura para que la UI los observe

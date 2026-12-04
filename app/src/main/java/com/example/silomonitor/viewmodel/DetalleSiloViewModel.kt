@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.example.silomonitor.ContenedorApp
 import com.example.silomonitor.SiloMonitorApp
 import com.example.silomonitor.data.local.entity.MovimientoEntity
 import com.example.silomonitor.domain.CalculosSilo
@@ -18,12 +19,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 /** Detalle de un silo. El id llega como argumento de la ruta mediante SavedStateHandle. */
-class DetalleSiloViewModel(
+class DetalleSiloViewModel @JvmOverloads constructor(
     application: Application,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    /** Dependencias; en las pruebas se reemplazan por simulacros (MockK). */
+    private val contenedor: ContenedorApp = (application as SiloMonitorApp).contenedor
 ) : AndroidViewModel(application) {
 
-    private val contenedor = (application as SiloMonitorApp).contenedor
     private val repositorio = contenedor.siloRepository
 
     val siloId: String = savedStateHandle.get<String>(Rutas.ARG_SILO_ID).orEmpty()

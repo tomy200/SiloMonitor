@@ -3,6 +3,7 @@ package com.example.silomonitor.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.silomonitor.ContenedorApp
 import com.example.silomonitor.SiloMonitorApp
 import com.example.silomonitor.domain.validation.Validadores
 import com.example.silomonitor.model.EventoUi
@@ -20,9 +21,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Lógica del formulario de registro. La validación vive aquí y en Validadores, no en la pantalla. */
-class RegistroViewModel(application: Application) : AndroidViewModel(application) {
+class RegistroViewModel @JvmOverloads constructor(
+    application: Application,
+    /** Dependencias; en las pruebas se reemplazan por simulacros (MockK). */
+    private val contenedor: ContenedorApp = (application as SiloMonitorApp).contenedor
+) : AndroidViewModel(application) {
 
-    private val contenedor = (application as SiloMonitorApp).contenedor
 
     private val _estado = MutableStateFlow(RegistroUiState())
     val estado: StateFlow<RegistroUiState> = _estado.asStateFlow()

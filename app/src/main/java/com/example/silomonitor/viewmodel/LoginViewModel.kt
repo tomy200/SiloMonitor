@@ -3,6 +3,7 @@ package com.example.silomonitor.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.silomonitor.ContenedorApp
 import com.example.silomonitor.SiloMonitorApp
 import com.example.silomonitor.data.seed.DatosSimulados
 import com.example.silomonitor.domain.validation.Validadores
@@ -20,9 +21,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Lógica del formulario de inicio de sesión. La pantalla solo observa [estado]. */
-class LoginViewModel(application: Application) : AndroidViewModel(application) {
+class LoginViewModel @JvmOverloads constructor(
+    application: Application,
+    /** Dependencias; en las pruebas se reemplazan por simulacros (MockK). */
+    private val contenedor: ContenedorApp = (application as SiloMonitorApp).contenedor
+) : AndroidViewModel(application) {
 
-    private val contenedor = (application as SiloMonitorApp).contenedor
 
     // Estado interno mutable / estado expuesto a la UI (Guía 11)
     private val _estado = MutableStateFlow(LoginUiState())

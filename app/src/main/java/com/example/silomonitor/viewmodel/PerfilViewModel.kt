@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.example.silomonitor.ContenedorApp
 import com.example.silomonitor.SiloMonitorApp
 import com.example.silomonitor.data.local.entity.UsuarioEntity
 import com.example.silomonitor.model.EventoUi
@@ -36,12 +37,13 @@ import kotlinx.coroutines.launch
  * Perfil del usuario: foto (cámara/galería), preferencias guardadas en DataStore
  * con mensaje animado de confirmación (Guía 12) y cierre de sesión.
  */
-class PerfilViewModel(
+class PerfilViewModel @JvmOverloads constructor(
     private val app: Application,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    /** Dependencias; en las pruebas se reemplazan por simulacros (MockK). */
+    private val contenedor: ContenedorApp = (app as SiloMonitorApp).contenedor
 ) : AndroidViewModel(app) {
 
-    private val contenedor = (app as SiloMonitorApp).contenedor
     private val preferencias = contenedor.preferencias
     private val usuarios = contenedor.usuarioRepository
 

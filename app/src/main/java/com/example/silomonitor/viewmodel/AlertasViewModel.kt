@@ -3,6 +3,7 @@ package com.example.silomonitor.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.silomonitor.ContenedorApp
 import com.example.silomonitor.SiloMonitorApp
 import com.example.silomonitor.model.AlertasUiState
 import com.example.silomonitor.model.EventoUi
@@ -20,9 +21,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Alertas de nivel. Solo el supervisor puede marcarlas como atendidas. */
-class AlertasViewModel(application: Application) : AndroidViewModel(application) {
+class AlertasViewModel @JvmOverloads constructor(
+    application: Application,
+    /** Dependencias; en las pruebas se reemplazan por simulacros (MockK). */
+    private val contenedor: ContenedorApp = (application as SiloMonitorApp).contenedor
+) : AndroidViewModel(application) {
 
-    private val contenedor = (application as SiloMonitorApp).contenedor
     private val repositorio = contenedor.siloRepository
 
     private val filtro = MutableStateFlow(FiltroAlertas.ACTIVAS)

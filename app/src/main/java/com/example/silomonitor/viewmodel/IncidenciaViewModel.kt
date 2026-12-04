@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.example.silomonitor.ContenedorApp
 import com.example.silomonitor.SiloMonitorApp
 import com.example.silomonitor.domain.validation.Validadores
 import com.example.silomonitor.model.EventoUi
@@ -26,12 +27,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Formulario de reporte de incidencias con foto desde cámara o galería (Guía 13). */
-class IncidenciaViewModel(
+class IncidenciaViewModel @JvmOverloads constructor(
     private val app: Application,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    /** Dependencias; en las pruebas se reemplazan por simulacros (MockK). */
+    private val contenedor: ContenedorApp = (app as SiloMonitorApp).contenedor
 ) : AndroidViewModel(app) {
 
-    private val contenedor = (app as SiloMonitorApp).contenedor
     private val repositorio = contenedor.siloRepository
 
     private val siloId: String = savedStateHandle.get<String>(Rutas.ARG_SILO_ID).orEmpty()

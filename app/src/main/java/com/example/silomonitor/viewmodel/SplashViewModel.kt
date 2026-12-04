@@ -3,6 +3,7 @@ package com.example.silomonitor.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.silomonitor.ContenedorApp
 import com.example.silomonitor.SiloMonitorApp
 import com.example.silomonitor.navigation.Screen
 import kotlinx.coroutines.delay
@@ -16,9 +17,12 @@ import kotlinx.coroutines.launch
  * Prepara la app al abrirla: carga los datos simulados (solo la primera vez)
  * y decide si ir al login o directamente al resumen (sesión recordada).
  */
-class SplashViewModel(application: Application) : AndroidViewModel(application) {
+class SplashViewModel @JvmOverloads constructor(
+    application: Application,
+    /** Dependencias; en las pruebas se reemplazan por simulacros (MockK). */
+    private val contenedor: ContenedorApp = (application as SiloMonitorApp).contenedor
+) : AndroidViewModel(application) {
 
-    private val contenedor = (application as SiloMonitorApp).contenedor
 
     private val _destino = MutableStateFlow<Screen?>(null)
     val destino: StateFlow<Screen?> = _destino.asStateFlow()
