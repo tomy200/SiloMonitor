@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Seguridad de red:
+    - La API de clima (Open-Meteo) se consume solo por HTTPS.
+    - El microservicio silos-service corre en el PC de desarrollo sin certificado (HTTP),
+      por eso se permite HTTP únicamente hacia direcciones locales de desarrollo.
+      Para un teléfono en la misma red Wi-Fi se agrega la IP del PC aquí.
+      En producción el microservicio se publicaría con HTTPS y se quitaría esta excepción.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Celular por cable o emulador con "adb reverse tcp:8080 tcp:8080" -->
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <!-- El PC visto desde el emulador de Android Studio -->
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

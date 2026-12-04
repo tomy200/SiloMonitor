@@ -76,6 +76,110 @@ object Validadores {
     fun validarRol(rol: Rol?): String? =
         if (rol == null) "Selecciona en qué te desempeñarás" else null
 
+    // ---------------------------- Servidor (microservicio) ----------------------------
+
+    /** Hosts a los que se permite HTTP sin cifrar (ver res/xml/network_security_config.xml). */
+    val HOSTS_HTTP_PERMITIDOS = setOf("localhost", "127.0.0.1", "10.0.2.2")
+    private val REGEX_URL = Regex("^(https?)://([A-Za-z0-9.-]+)(:(\\d{1,5}))?(/.*)?$")
+
+    /** Retrofit exige que la URL base termine en "/": se agrega si falta. */
+    fun normalizarUrl(url: String): String {
+        val valor = url.trim()
+        return if (valor.endsWith("/")) valor else "$valor/"
+    }
+
+    fun validarUrlServidor(url: String): String? {
+        val valor = url.trim()
+        val partes = REGEX_URL.matchEntire(valor)
+        val puerto = partes?.groupValues?.get(4)?.toIntOrNull()
+        return when {
+            valor.isEmpty() -> "Ingresa la dirección del servidor"
+            partes == null -> "Formato inválido. Ejemplo: http://localhost:8080/"
+            puerto != null && puerto !in 1..65_535 -> "El puerto debe estar entre 1 y 65535"
+            partes.groupValues[1] == "http" && partes.groupValues[2] !in HOSTS_HTTP_PERMITIDOS ->
+                "Por seguridad, HTTP solo se permite con localhost o 10.0.2.2 (usa HTTPS para otros servidores)"
+            else -> null
+        }
+    }
+
+    // ---------------------------- Administrar silos ----------------------------
+
+    private val REGEX_CODIGO_SILO = Regex("^[A-Z]-\\d{2}$")
+    private val REGEX_DECIMAL = Regex("^\\d+([.,]\\d{1,2})?$")
+    const val CAPACIDAD_MAX_KG = 200_000.0
+
+    fun validarCodigoSilo(codigo: String, existentes: Collection<String>): String? {
+        val valor = codigo.trim().uppercase()
+        return when {
+            valor.isEmpty() -> "Ingresa el código del silo"
+            !REGEX_CODIGO_SILO.matches(valor) -> "Usa una letra, guion y dos dígitos. Ejemplo: P-05"
+            valor in existentes -> "Ya existe un silo con ese código"
+            else -> null
+        }
+    }
+
+    fun validarGranja(granjaId: Int?): String? = if (granjaId == null) "Selecciona la granja" else null
+
+    fun validarNombreSilo(nombre: String): String? {
+        val valor = nombre.trim()
+        return when {
+            valor.isEmpty() -> "Ingresa el nombre del silo"
+            valor.length < 3 -> "Debe tener al menos 3 caracteres"
+            valor.length > 40 -> "Máximo 40 caracteres"
+            else -> null
+        }
+    }
+
+    fun validarTipoAlimento(tipo: String): String? {
+        val valor = tipo.trim()
+        return when {
+            valor.isEmpty() -> "Ingresa el tipo de alimento"
+            valor.length < 3 -> "Debe tener al menos 3 caracteres"
+            valor.length > 60 -> "Máximo 60 caracteres"
+            else -> null
+        }
+    }
+
+    /** Convierte "12.5" o "12,5" en número; null si el texto no es un número válido. */
+    fun aNumero(texto: String): Double? {
+        val valor = texto.trim()
+        return if (REGEX_DECIMAL.matches(valor)) valor.replace(',', '.').toDouble() else null
+    }
+
+    fun validarCapacidad(texto: String, nivelActualKg: Double = 0.0): String? {
+        val valor = aNumero(texto)
+        return when {
+            texto.isBlank() -> "Ingresa la capacidad en kilos"
+            valor == null -> "Ingresa solo números (máximo 2 decimales)"
+            valor <= 0.0 -> "La capacidad debe ser mayor a 0"
+            valor > CAPACIDAD_MAX_KG -> "La capacidad máxima es 200.000 kg"
+            valor < nivelActualKg -> "No puede ser menor que el alimento que hay (${Formatos.kg(nivelActualKg)})"
+            else -> null
+        }
+    }
+
+    fun validarNivelInicial(texto: String, capacidadTexto: String): String? {
+        val valor = aNumero(texto)
+        val capacidad = aNumero(capacidadTexto)
+        return when {
+            texto.isBlank() -> "Ingresa el nivel inicial en kilos"
+            valor == null -> "Ingresa solo números (máximo 2 decimales)"
+            capacidad != null && valor > capacidad -> "No puede superar la capacidad del silo"
+            else -> null
+        }
+    }
+
+    fun validarConsumoDiario(texto: String, capacidadTexto: String): String? {
+        val valor = aNumero(texto)
+        val capacidad = aNumero(capacidadTexto)
+        return when {
+            texto.isBlank() -> "Ingresa el consumo diario en kilos"
+            valor == null -> "Ingresa solo números (máximo 2 decimales)"
+            capacidad != null && valor > capacidad -> "No puede superar la capacidad del silo"
+            else -> null
+        }
+    }
+
     // ---------------------------- Movimientos ----------------------------
 
     /** La cantidad se ingresa en kilos enteros y debe respetar la capacidad y el stock del silo. */

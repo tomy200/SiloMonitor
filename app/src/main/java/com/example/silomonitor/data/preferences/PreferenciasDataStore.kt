@@ -35,6 +35,13 @@ class PreferenciasDataStore(private val context: Context) {
         val VIBRACION = booleanPreferencesKey("vibracion_activa")
         val SIMULAR_SIN_CONEXION = booleanPreferencesKey("simular_sin_conexion")
         val ULTIMA_SINCRONIZACION = longPreferencesKey("ultima_sincronizacion")
+        val USAR_SERVIDOR = booleanPreferencesKey("usar_servidor")
+        val URL_SERVIDOR = stringPreferencesKey("url_servidor")
+    }
+
+    companion object {
+        /** Con el celular por cable (adb reverse) o el emulador, el PC se ve como localhost. */
+        const val URL_SERVIDOR_POR_DEFECTO = "http://localhost:8080/"
     }
 
     /** Si el archivo no se puede leer, se usan valores por defecto en vez de cerrar la app. */
@@ -85,6 +92,21 @@ class PreferenciasDataStore(private val context: Context) {
     val simularSinConexion: Flow<Boolean> = datos.map { it[Claves.SIMULAR_SIN_CONEXION] ?: false }
 
     val ultimaSincronizacion: Flow<Long?> = datos.map { it[Claves.ULTIMA_SINCRONIZACION] }
+
+    // ---------------------------- Microservicio ----------------------------
+
+    /** true = los datos vienen del microservicio silos-service; false = API simulada dentro de la app. */
+    val usarServidor: Flow<Boolean> = datos.map { it[Claves.USAR_SERVIDOR] ?: true }
+
+    val urlServidor: Flow<String> = datos.map { it[Claves.URL_SERVIDOR] ?: URL_SERVIDOR_POR_DEFECTO }
+
+    suspend fun guardarUsarServidor(valor: Boolean) {
+        context.dataStore.edit { it[Claves.USAR_SERVIDOR] = valor }
+    }
+
+    suspend fun guardarUrlServidor(url: String) {
+        context.dataStore.edit { it[Claves.URL_SERVIDOR] = url }
+    }
 
     suspend fun guardarTemaOscuro(valor: Boolean) {
         context.dataStore.edit { it[Claves.TEMA_OSCURO] = valor }

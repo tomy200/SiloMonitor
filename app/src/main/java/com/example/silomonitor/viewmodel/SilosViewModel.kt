@@ -3,6 +3,7 @@ package com.example.silomonitor.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.silomonitor.ContenedorApp
 import com.example.silomonitor.SiloMonitorApp
 import com.example.silomonitor.model.EstadoSilo
 import com.example.silomonitor.model.EventoUi
@@ -18,9 +19,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Lista de silos por granja con filtros por granja y por estado. */
-class SilosViewModel(application: Application) : AndroidViewModel(application) {
+class SilosViewModel @JvmOverloads constructor(
+    application: Application,
+    /** Dependencias; en las pruebas se reemplazan por simulacros (MockK). */
+    private val contenedor: ContenedorApp = (application as SiloMonitorApp).contenedor
+) : AndroidViewModel(application) {
 
-    private val contenedor = (application as SiloMonitorApp).contenedor
     private val repositorio = contenedor.siloRepository
 
     private val granjaSeleccionada = MutableStateFlow<Int?>(null)
@@ -70,11 +74,11 @@ class SilosViewModel(application: Application) : AndroidViewModel(application) {
                 onSuccess = { resultado ->
                     contenedor.retroalimentacion.exito()
                     val extra = if (resultado.alertasNuevas > 0) " · ${resultado.alertasNuevas} alerta(s) nueva(s)" else ""
-                    _eventos.emit(EventoUi.MostrarMensaje("Niveles actualizados$extra"))
+                    _eventos.emit(EventoUi.MostrarMensaje("${if (resultado.desdeServidor) "Datos actualizados desde el microservicio" else "Datos actualizados (modo simulado)"}$extra"))
                 },
-                onFailure = {
+                onFailure = { error ->
                     contenedor.retroalimentacion.error()
-                    _eventos.emit(EventoUi.MostrarMensaje("Sin conexión: se muestran los datos guardados en el dispositivo"))
+                    _eventos.emit(EventoUi.MostrarMensaje(mensajeSinConexion(error)))
                 }
             )
         }

@@ -3,6 +3,7 @@ package com.example.silomonitor.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.silomonitor.ContenedorApp
 import com.example.silomonitor.SiloMonitorApp
 import com.example.silomonitor.data.local.entity.GranjaEntity
 import com.example.silomonitor.domain.CalculosSilo
@@ -23,9 +24,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Indicadores generales de todas las granjas (información resumida para jefaturas). */
-class ResumenViewModel(application: Application) : AndroidViewModel(application) {
+class ResumenViewModel @JvmOverloads constructor(
+    application: Application,
+    /** Dependencias; en las pruebas se reemplazan por simulacros (MockK). */
+    private val contenedor: ContenedorApp = (application as SiloMonitorApp).contenedor
+) : AndroidViewModel(application) {
 
-    private val contenedor = (application as SiloMonitorApp).contenedor
     private val repositorio = contenedor.siloRepository
 
     private val _eventos = MutableSharedFlow<EventoUi>()
@@ -47,15 +51,21 @@ class ResumenViewModel(application: Application) : AndroidViewModel(application)
                 onSuccess = { resultado ->
                     contenedor.retroalimentacion.exito()
                     val extra = if (resultado.alertasNuevas > 0) " · ${resultado.alertasNuevas} alerta(s) nueva(s)" else ""
-                    _eventos.emit(EventoUi.MostrarMensaje("Datos actualizados desde el sistema de monitoreo$extra"))
+                    _eventos.emit(EventoUi.MostrarMensaje("${if (resultado.desdeServidor) "Datos actualizados desde el microservicio" else "Datos actualizados (modo simulado)"}$extra"))
                 },
-                onFailure = {
+                onFailure = { error ->
                     contenedor.retroalimentacion.error()
-                    _eventos.emit(EventoUi.MostrarMensaje("Sin conexión: se muestran los datos guardados en el dispositivo"))
+                    _eventos.emit(EventoUi.MostrarMensaje(mensajeSinConexion(error)))
                 }
             )
         }
     }
+}
+
+/** Mensaje cuando no se pudo sincronizar: la app sigue con los datos guardados en Room. */
+internal fun mensajeSinConexion(error: Throwable): String {
+    val causa = error.message?.takeIf { it.isNotBlank() } ?: "Sin conexión"
+    return "$causa. Se muestran los datos guardados en el teléfono"
 }
 
 /** Función pura que arma el resumen (separada para mantener el ViewModel simple). */

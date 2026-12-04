@@ -8,11 +8,14 @@ data class ResultadoMovimiento(
     val estadoAnterior: EstadoSilo,
     val estadoNuevo: EstadoSilo,
     val porcentajeNuevo: Double,
-    val alertaGenerada: Boolean
+    val alertaGenerada: Boolean,
+    /** true = también quedó en el microservicio; false = sin conexión, solo en el teléfono; null = modo simulado. */
+    val enviadoAlServidor: Boolean? = null
 )
 
-/** Resultado de sincronizar con la API simulada del sistema de monitoreo. */
+/** Resultado de sincronizar con el sistema de monitoreo (microservicio o API simulada). */
 data class ResultadoSincronizacion(
     val silosActualizados: Int,
-    val alertasNuevas: Int
+    val alertasNuevas: Int,
+    val desdeServidor: Boolean = false
 )

@@ -11,6 +11,9 @@ import com.example.silomonitor.data.local.entity.MovimientoEntity
 import com.example.silomonitor.data.local.entity.SiloConGranja
 import com.example.silomonitor.data.local.entity.SiloEntity
 import com.example.silomonitor.data.preferences.PreferenciasDataStore
+import com.example.silomonitor.data.remote.LecturaSiloDto
+import com.example.silomonitor.data.remote.MonitoreoRemoto
+import com.example.silomonitor.data.remote.ServidorRechazoException
 import com.example.silomonitor.data.remote.SiloApiSimulada
 import com.example.silomonitor.data.seed.DatosSimulados
 import com.example.silomonitor.domain.CalculosSilo
@@ -35,13 +38,15 @@ import java.io.IOException
 
 /**
  * Única fuente de datos de silos para los ViewModels (patrón Repository).
- * Combina la base local (Room), la API simulada y las reglas de alertas.
- * Las pantallas nunca acceden directamente a Room ni a la API.
+ * Combina la base local (Room), el microservicio silos-service (Retrofit),
+ * la API simulada (modo demo sin servidor) y las reglas de alertas.
+ * Las pantallas nunca acceden directamente a Room ni a la red.
  */
 class SiloRepository(
     private val context: Context,
     private val db: SiloDatabase,
     private val api: SiloApiSimulada,
+    private val remoto: MonitoreoRemoto,
     private val preferencias: PreferenciasDataStore
 ) {
     private val granjaDao = db.granjaDao()
@@ -97,6 +102,35 @@ class SiloRepository(
     // ---------------------------- Movimientos ----------------------------
 
     suspend fun registrarMovimiento(
+        siloId: String,
+        tipo: TipoMovimiento,
+        cantidadKg: Double,
+        observacion: String,
+        usuario: String
+    ): Result<ResultadoMovimiento> {
+        // 1) Si se trabaja con el microservicio, primero se envía al servidor (fuente oficial).
+        //    Si el servidor lo rechaza (regla de negocio), no se guarda; si no hay conexión, se guarda solo en el teléfono.
+        val enviadoAlServidor: Boolean? = if (preferencias.usarServidor.first()) {
+            try {
+                if (preferencias.simularSinConexion.first()) throw IOException("Sin conexión simulada")
+                remoto.enviarMovimiento(preferencias.urlServidor.first(), siloId, tipo, cantidadKg, observacion, usuario)
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ServidorRechazoException) {
+                return Result.failure(e)
+            } catch (e: IOException) {
+                false
+            }
+        } else {
+            null
+        }
+        // 2) Se guarda en Room (la app sigue funcionando sin internet)
+        return guardarMovimientoLocal(siloId, tipo, cantidadKg, observacion, usuario)
+            .map { it.copy(enviadoAlServidor = enviadoAlServidor) }
+    }
+
+    private suspend fun guardarMovimientoLocal(
         siloId: String,
         tipo: TipoMovimiento,
         cantidadKg: Double,
@@ -173,7 +207,9 @@ class SiloRepository(
     // ---------------------------- Sincronización (API) ----------------------------
 
     /**
-     * Consulta la API simulada y guarda las lecturas en Room.
+     * Consulta el sistema de monitoreo y guarda las lecturas en Room:
+     * - con el microservicio activo: GET /api/silos del servidor silos-service;
+     * - si no: la API simulada dentro de la app.
      * Si falla (sin conexión), la app sigue mostrando los últimos datos guardados localmente.
      */
     suspend fun sincronizar(): Result<ResultadoSincronizacion> {
@@ -183,7 +219,8 @@ class SiloRepository(
         _sincronizando.value = true
         return try {
             val silosActuales = siloDao.obtenerTodos()
-            val lecturas = api.obtenerLecturas(silosActuales, preferencias.simularSinConexion.first())
+            val desdeServidor = preferencias.usarServidor.first()
+            val lecturas = obtenerLecturas(silosActuales, desdeServidor)
             val alertasNuevas = db.withTransaction {
                 val generadas = mutableListOf<AlertaEntity>()
                 lecturas.forEach { lectura ->
@@ -214,7 +251,7 @@ class SiloRepository(
             }
             preferencias.guardarUltimaSincronizacion(System.currentTimeMillis())
             alertasNuevas.forEach { notificar(it, siloNombre = it.siloId) }
-            Result.success(ResultadoSincronizacion(lecturas.size, alertasNuevas.size))
+            Result.success(ResultadoSincronizacion(lecturas.size, alertasNuevas.size, desdeServidor))
         } catch (e: CancellationException) {
             throw e // nunca se ocultan cancelaciones de corrutinas
         } catch (e: IOException) {
@@ -224,6 +261,13 @@ class SiloRepository(
         } finally {
             _sincronizando.value = false
         }
+    }
+
+    private suspend fun obtenerLecturas(silos: List<SiloEntity>, desdeServidor: Boolean): List<LecturaSiloDto> {
+        val sinConexion = preferencias.simularSinConexion.first()
+        if (!desdeServidor) return api.obtenerLecturas(silos, sinConexion)
+        if (sinConexion) throw IOException("Sin conexión simulada")
+        return remoto.obtenerLecturas(preferencias.urlServidor.first())
     }
 
     // ---------------------------- Reglas internas ----------------------------

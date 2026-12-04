@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.example.silomonitor.ContenedorApp
 import com.example.silomonitor.SiloMonitorApp
 import com.example.silomonitor.domain.validation.Validadores
 import com.example.silomonitor.model.EventoUi
@@ -25,12 +26,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Formulario de carga / descarga / consumo de alimento. */
-class MovimientoViewModel(
+class MovimientoViewModel @JvmOverloads constructor(
     application: Application,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    /** Dependencias; en las pruebas se reemplazan por simulacros (MockK). */
+    private val contenedor: ContenedorApp = (application as SiloMonitorApp).contenedor
 ) : AndroidViewModel(application) {
 
-    private val contenedor = (application as SiloMonitorApp).contenedor
     private val repositorio = contenedor.siloRepository
 
     private val siloId: String = savedStateHandle.get<String>(Rutas.ARG_SILO_ID).orEmpty()
@@ -153,6 +155,11 @@ class MovimientoViewModel(
     private fun construirMensaje(tipo: TipoMovimiento, cantidad: Double, r: ResultadoMovimiento): String {
         val base = "${tipo.etiqueta} de ${Formatos.kg(cantidad)} registrada. " +
             "El silo quedó en ${Formatos.porcentaje(r.porcentajeNuevo)} (${r.estadoNuevo.etiqueta})."
-        return if (r.alertaGenerada) "$base Se generó una alerta y se notificó al equipo." else base
+        val conAlerta = if (r.alertaGenerada) "$base Se generó una alerta y se notificó al equipo." else base
+        return when (r.enviadoAlServidor) {
+            true -> "$conAlerta Sincronizado con el servidor."
+            false -> "$conAlerta Sin conexión con el servidor: quedó guardado en el teléfono."
+            null -> conAlerta
+        }
     }
 }

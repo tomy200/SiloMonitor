@@ -3,7 +3,12 @@ package com.example.silomonitor
 import android.content.Context
 import com.example.silomonitor.data.local.SiloDatabase
 import com.example.silomonitor.data.preferences.PreferenciasDataStore
+import com.example.silomonitor.data.remote.ClimaApiService
+import com.example.silomonitor.data.remote.MonitoreoRemoto
+import com.example.silomonitor.data.remote.RetrofitInstance
 import com.example.silomonitor.data.remote.SiloApiSimulada
+import com.example.silomonitor.repository.AdminSilosRepository
+import com.example.silomonitor.repository.ClimaRepository
 import com.example.silomonitor.repository.SiloRepository
 import com.example.silomonitor.repository.UsuarioRepository
 import com.example.silomonitor.util.Retroalimentacion
@@ -22,8 +27,21 @@ class ContenedorApp(context: Context) {
 
     private val api: SiloApiSimulada by lazy { SiloApiSimulada() }
 
+    /** Cliente del microservicio Spring Boot silos-service (Retrofit). */
+    val monitoreoRemoto: MonitoreoRemoto by lazy { MonitoreoRemoto() }
+
+    /** API externa de clima (Open-Meteo). */
+    private val climaApi: ClimaApiService by lazy { RetrofitInstance.clima }
+
     val siloRepository: SiloRepository by lazy {
-        SiloRepository(appContext, baseDatos, api, preferencias)
+        SiloRepository(appContext, baseDatos, api, monitoreoRemoto, preferencias)
+    }
+
+    val climaRepository: ClimaRepository by lazy { ClimaRepository(climaApi) }
+
+    /** CRUD de silos en el microservicio (pantalla "Administrar silos"). */
+    val adminSilosRepository: AdminSilosRepository by lazy {
+        AdminSilosRepository(monitoreoRemoto, preferencias, baseDatos.siloDao(), baseDatos.granjaDao())
     }
 
     val usuarioRepository: UsuarioRepository by lazy {
