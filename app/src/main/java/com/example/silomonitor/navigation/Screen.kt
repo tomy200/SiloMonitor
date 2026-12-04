@@ -28,6 +28,7 @@ sealed class Screen(val route: String) {
     data object Silos : Screen("silos")
     data object Alertas : Screen("alertas")
     data object Perfil : Screen("perfil")
+    data object AdministrarSilos : Screen("administrar_silos")
 
     // Pantallas con argumentos
     data class DetalleSilo(val siloId: String) : Screen(Rutas.DETALLE_SILO) {

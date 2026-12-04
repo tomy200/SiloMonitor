@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import com.example.silomonitor.data.local.entity.SiloConGranja
 import com.example.silomonitor.data.local.entity.SiloEntity
 import kotlinx.coroutines.flow.Flow
@@ -45,4 +46,12 @@ interface SiloDao {
 
     @Update
     suspend fun actualizar(silo: SiloEntity)
+
+    /** Inserta o actualiza sin borrar la fila (no dispara el borrado en cascada de sus movimientos). */
+    @Upsert
+    suspend fun guardar(silo: SiloEntity)
+
+    /** Borra el silo; sus movimientos, alertas e incidencias se borran en cascada. */
+    @Query("DELETE FROM silos WHERE id = :id")
+    suspend fun eliminar(id: String)
 }

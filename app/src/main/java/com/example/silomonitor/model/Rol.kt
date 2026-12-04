@@ -21,6 +21,10 @@ enum class Rol(val etiqueta: String, val descripcion: String) {
     val puedeAtenderAlertas: Boolean
         get() = this == SUPERVISOR
 
+    /** Crear, editar y eliminar silos en el servidor: solo supervisores. */
+    val puedeAdministrarSilos: Boolean
+        get() = this == SUPERVISOR
+
     companion object {
         fun desde(valor: String?): Rol = entries.firstOrNull { it.name == valor } ?: OPERARIO
     }

@@ -65,6 +65,7 @@ import com.example.silomonitor.ui.screens.detalle.DetalleSiloScreen
 import com.example.silomonitor.ui.screens.incidencia.ReportarIncidenciaScreen
 import com.example.silomonitor.ui.screens.login.LoginScreen
 import com.example.silomonitor.ui.screens.movimiento.RegistrarMovimientoScreen
+import com.example.silomonitor.ui.screens.administrar.AdministrarSilosScreen
 import com.example.silomonitor.ui.screens.perfil.PerfilScreen
 import com.example.silomonitor.ui.screens.registro.RegistroScreen
 import com.example.silomonitor.ui.screens.resumen.ResumenScreen
@@ -98,6 +99,7 @@ private fun tituloPara(ruta: String?): String = when (ruta) {
     Screen.Silos.route -> "Silos por granja"
     Screen.Alertas.route -> "Alertas"
     Screen.Perfil.route -> "Mi perfil"
+    Screen.AdministrarSilos.route -> "Administrar silos"
     Rutas.DETALLE_SILO -> "Detalle del silo"
     Rutas.REGISTRAR_MOVIMIENTO -> "Registrar movimiento"
     Rutas.REPORTAR_INCIDENCIA -> "Reportar incidencia"
@@ -302,8 +304,12 @@ fun AppNavigation(
                 composable(Screen.Perfil.route) {
                     PerfilScreen(
                         snackbarHostState = snackbarHostState,
-                        onSesionCerrada = { mainViewModel.navigateTo(Screen.Login, limpiarPila = true) }
+                        onSesionCerrada = { mainViewModel.navigateTo(Screen.Login, limpiarPila = true) },
+                        onAdministrarSilos = { mainViewModel.navigateTo(Screen.AdministrarSilos) }
                     )
+                }
+                composable(Screen.AdministrarSilos.route) {
+                    AdministrarSilosScreen(snackbarHostState = snackbarHostState)
                 }
                 composable(
                     route = Rutas.DETALLE_SILO,

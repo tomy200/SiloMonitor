@@ -46,6 +46,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -75,6 +76,7 @@ import com.example.silomonitor.viewmodel.PerfilViewModel
 fun PerfilScreen(
     snackbarHostState: SnackbarHostState,
     onSesionCerrada: () -> Unit,
+    onAdministrarSilos: () -> Unit = {},
     viewModel: PerfilViewModel = viewModel()
 ) {
     val estado by viewModel.estado.collectAsState()
@@ -212,6 +214,16 @@ fun PerfilScreen(
                 }
             }
 
+            // ---------- Conexión con el microservicio (Unidad 3) ----------
+            TarjetaServidor(onGuardado = viewModel::mostrarMensaje)
+            if (estado.rol.puedeAdministrarSilos) {
+                OutlinedButton(onClick = onAdministrarSilos, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Inventory, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Administrar silos en el servidor")
+                }
+            }
+
             // ---------- Opciones de demostración ----------
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(vertical = 8.dp)) {
@@ -219,7 +231,7 @@ fun PerfilScreen(
                     FilaSwitch(
                         icono = Icons.Filled.CloudOff,
                         titulo = "Simular sin conexión",
-                        descripcion = "La API falla y la app trabaja con los datos guardados en el teléfono",
+                        descripcion = "El servidor no responde y la app trabaja con los datos guardados en el teléfono",
                         activo = estado.simularSinConexion,
                         onCambio = viewModel::cambiarSimulacionSinConexion
                     )
@@ -295,7 +307,8 @@ private fun PermisosDelRol(estado: PerfilUiState) {
         "Consultar niveles, históricos y alertas" to true,
         "Registrar cargas, descargas y consumos" to rol.puedeRegistrarMovimientos,
         "Reportar incidencias con foto" to rol.puedeReportarIncidencias,
-        "Marcar alertas como atendidas" to rol.puedeAtenderAlertas
+        "Marcar alertas como atendidas" to rol.puedeAtenderAlertas,
+        "Crear, editar y eliminar silos en el servidor" to rol.puedeAdministrarSilos
     )
     val permitido = EstadoSilo.NORMAL.colores().principal
 
