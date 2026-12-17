@@ -20,7 +20,7 @@ Regla clave: **las actualizaciones deben firmarse con la misma llave**. Si se pi
 |---|---|
 | `firma/silomonitor.jks` | KeyStore con la llave `silomonitor` (RSA 2048, válida por 25 años) |
 | `keystore.properties` | Ruta del keystore, alias y contraseñas (lo lee `app/build.gradle.kts`) |
-| `entrega/SiloMonitor-v2.0-firmado.apk` | APK release firmado y verificado |
+| `entrega/SiloMonitor-v3.0-firmado.apk` | APK release firmado y verificado |
 | `docs/capturas/verificacion_firma_apk.png` | Captura de `keytool` y `apksigner verify` |
 
 > **Nota académica:** la rúbrica de la Evaluación Parcial 4 pide subir al repositorio el `.jks` y su configuración, por eso están incluidos. **En un proyecto real nunca se suben** la llave ni sus contraseñas: se guardan fuera del repositorio, por ejemplo en un gestor de secretos o en variables de entorno del servidor de compilación (ver sección 7).
@@ -73,10 +73,10 @@ Debe mostrar `Signer #1 certificate DN: CN=<tu nombre>, C=CL` y la huella SHA-25
 ## 6. Instalar el APK en el celular o el emulador
 
 1. **Desinstala la versión de prueba** (la de Run ▶): tiene otra firma (debug) y Android no deja reemplazar una app por otra con una firma distinta (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
-2. Copia `entrega/SiloMonitor-v2.0-firmado.apk` al celular y ábrelo. Acepta **"Instalar apps desconocidas"**. También se puede arrastrar el APK sobre la ventana del emulador.
+2. Copia `entrega/SiloMonitor-v3.0-firmado.apk` al celular y ábrelo. Acepta **"Instalar apps desconocidas"**. También se puede arrastrar el APK sobre la ventana del emulador.
 3. Abre SiloMonitor: funciona igual que una app oficial, ya sin depender de Android Studio.
 
-Versión generada: **versionCode 2 · versionName 2.0** (se sube en cada entrega, porque Android solo acepta actualizaciones con un `versionCode` mayor).
+Versión generada: **versionCode 3 · versionName 3.0** (se sube en cada entrega, porque Android solo acepta actualizaciones con un `versionCode` mayor).
 
 ## 7. Seguridad del empaquetado en SiloMonitor
 

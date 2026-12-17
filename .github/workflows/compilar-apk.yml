@@ -1,6 +1,6 @@
 # Compila la app en los servidores de GitHub (sin instalar nada en tu PC).
 # Cada vez que se sube un cambio a main se ejecutan las pruebas, se genera el APK
-# y se prueba el microservicio silos-service.
+# y se prueban los dos microservicios (silos-service y usuarios-service).
 name: Compilar APK
 
 on:
@@ -54,6 +54,28 @@ jobs:
           cache: maven
 
       - name: Pruebas y empaquetado del microservicio
+        run: |
+          chmod +x mvnw
+          ./mvnw -B package
+
+  # Segundo microservicio: usuarios-service (registro, login y roles)
+  usuarios-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/usuarios-service
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Pruebas y empaquetado de usuarios-service
         run: |
           chmod +x mvnw
           ./mvnw -B package
