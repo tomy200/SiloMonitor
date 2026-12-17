@@ -37,11 +37,13 @@ class PreferenciasDataStore(private val context: Context) {
         val ULTIMA_SINCRONIZACION = longPreferencesKey("ultima_sincronizacion")
         val USAR_SERVIDOR = booleanPreferencesKey("usar_servidor")
         val URL_SERVIDOR = stringPreferencesKey("url_servidor")
+        val URL_USUARIOS = stringPreferencesKey("url_usuarios")
     }
 
     companion object {
         /** Con el celular por cable (adb reverse) o el emulador, el PC se ve como localhost. */
         const val URL_SERVIDOR_POR_DEFECTO = "http://localhost:8080/"
+        const val URL_USUARIOS_POR_DEFECTO = "http://localhost:8081/"
     }
 
     /** Si el archivo no se puede leer, se usan valores por defecto en vez de cerrar la app. */
@@ -102,6 +104,13 @@ class PreferenciasDataStore(private val context: Context) {
 
     suspend fun guardarUsarServidor(valor: Boolean) {
         context.dataStore.edit { it[Claves.USAR_SERVIDOR] = valor }
+    }
+
+    /** Dirección del microservicio usuarios-service (login y registro). */
+    val urlUsuarios: Flow<String> = datos.map { it[Claves.URL_USUARIOS] ?: URL_USUARIOS_POR_DEFECTO }
+
+    suspend fun guardarUrlUsuarios(url: String) {
+        context.dataStore.edit { it[Claves.URL_USUARIOS] = url }
     }
 
     suspend fun guardarUrlServidor(url: String) {

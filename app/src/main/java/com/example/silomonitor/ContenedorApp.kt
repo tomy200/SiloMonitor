@@ -7,6 +7,7 @@ import com.example.silomonitor.data.remote.ClimaApiService
 import com.example.silomonitor.data.remote.MonitoreoRemoto
 import com.example.silomonitor.data.remote.RetrofitInstance
 import com.example.silomonitor.data.remote.SiloApiSimulada
+import com.example.silomonitor.data.remote.UsuariosRemoto
 import com.example.silomonitor.repository.AdminSilosRepository
 import com.example.silomonitor.repository.ClimaRepository
 import com.example.silomonitor.repository.SiloRepository
@@ -27,6 +28,9 @@ class ContenedorApp(context: Context) {
 
     private val api: SiloApiSimulada by lazy { SiloApiSimulada() }
 
+    /** Cliente del microservicio Spring Boot usuarios-service (login y registro). */
+    val usuariosRemoto: UsuariosRemoto by lazy { UsuariosRemoto() }
+
     /** Cliente del microservicio Spring Boot silos-service (Retrofit). */
     val monitoreoRemoto: MonitoreoRemoto by lazy { MonitoreoRemoto() }
 
@@ -45,7 +49,7 @@ class ContenedorApp(context: Context) {
     }
 
     val usuarioRepository: UsuarioRepository by lazy {
-        UsuarioRepository(baseDatos.usuarioDao(), preferencias)
+        UsuarioRepository(baseDatos.usuarioDao(), preferencias, usuariosRemoto)
     }
 
     val retroalimentacion: Retroalimentacion by lazy {

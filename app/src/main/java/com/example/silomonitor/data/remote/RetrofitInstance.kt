@@ -10,7 +10,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Crea los clientes Retrofit de la app.
  * - Clima: URL fija de Open-Meteo.
- * - Microservicio: la URL la elige el usuario en Perfil, por eso se crea (y se guarda) por URL.
+ * - Microservicios (silos-service y usuarios-service): la URL la elige el usuario en Perfil,
+ *   por eso se crea (y se guarda) un cliente por URL.
  */
 object RetrofitInstance {
 
@@ -40,4 +41,10 @@ object RetrofitInstance {
     @Synchronized
     fun silos(urlBase: String): SilosApiService =
         serviciosSilos.getOrPut(urlBase) { crear(urlBase).create(SilosApiService::class.java) }
+
+    private val serviciosUsuarios = mutableMapOf<String, UsuariosApiService>()
+
+    @Synchronized
+    fun usuarios(urlBase: String): UsuariosApiService =
+        serviciosUsuarios.getOrPut(urlBase) { crear(urlBase).create(UsuariosApiService::class.java) }
 }

@@ -51,15 +51,15 @@ fun TarjetaServidor(
 
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TituloSeccion("Servidor (microservicio)")
+            TituloSeccion("Servidor (microservicios)")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Dns, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Usar microservicio silos-service", style = MaterialTheme.typography.bodyLarge)
+                    Text("Usar microservicios", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        if (estado.usarServidor) "Los niveles y movimientos se sincronizan con el servidor Spring Boot"
-                        else "Se usa la API simulada dentro de la app",
+                        if (estado.usarServidor) "Silos, movimientos, login y registro van a los servidores Spring Boot"
+                        else "Se usa la API simulada y los usuarios guardados en el teléfono",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -70,17 +70,31 @@ fun TarjetaServidor(
             OutlinedTextField(
                 value = estado.urlEditada,
                 onValueChange = viewModel::onUrlChange,
-                label = { Text("Dirección del servidor") },
+                label = { Text("silos-service") },
                 leadingIcon = { Icon(Icons.Filled.Link, contentDescription = null) },
                 isError = estado.errorUrl != null,
                 supportingText = {
                     Text(estado.errorUrl ?: "Celular por cable o emulador: http://localhost:8080/ (con adb reverse)")
                 },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = estado.urlUsuariosEditada,
+                onValueChange = viewModel::onUrlUsuariosChange,
+                label = { Text("usuarios-service") },
+                leadingIcon = { Icon(Icons.Filled.Link, contentDescription = null) },
+                isError = estado.errorUrlUsuarios != null,
+                supportingText = {
+                    Text(estado.errorUrlUsuarios ?: "Login y registro: http://localhost:8081/")
+                },
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = {
                     foco.clearFocus()
-                    if (viewModel.guardarUrl()) onGuardado("Dirección del servidor guardada")
+                    if (viewModel.guardarUrl()) onGuardado("Direcciones de los microservicios guardadas")
                 }),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -100,7 +114,7 @@ fun TarjetaServidor(
                 Button(
                     onClick = {
                         foco.clearFocus()
-                        if (viewModel.guardarUrl()) onGuardado("Dirección del servidor guardada")
+                        if (viewModel.guardarUrl()) onGuardado("Direcciones de los microservicios guardadas")
                     },
                     enabled = estado.hayCambios,
                     modifier = Modifier.weight(1f)
@@ -111,19 +125,23 @@ fun TarjetaServidor(
                 }
             }
 
-            estado.mensajePrueba?.let { mensaje ->
-                val ok = estado.conexionOk == true
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = if (ok) Icons.Filled.CheckCircle else Icons.Filled.Error,
-                        contentDescription = if (ok) "Conectado" else "Error de conexión",
-                        tint = if (ok) EstadoSilo.NORMAL.colores().principal else MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(mensaje, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            estado.mensajePrueba?.let { ResultadoPrueba(ok = estado.conexionOk == true, mensaje = it) }
+            estado.mensajePruebaUsuarios?.let { ResultadoPrueba(ok = estado.conexionUsuariosOk == true, mensaje = it) }
         }
+    }
+}
+
+/** Una línea con el resultado de "Probar conexión" de un microservicio. */
+@Composable
+private fun ResultadoPrueba(ok: Boolean, mensaje: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = if (ok) Icons.Filled.CheckCircle else Icons.Filled.Error,
+            contentDescription = if (ok) "Conectado" else "Error de conexión",
+            tint = if (ok) EstadoSilo.NORMAL.colores().principal else MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(mensaje, style = MaterialTheme.typography.bodyMedium)
     }
 }
