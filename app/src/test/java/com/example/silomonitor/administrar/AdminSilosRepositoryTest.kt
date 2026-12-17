@@ -5,7 +5,7 @@ import com.example.silomonitor.data.local.dao.SiloDao
 import com.example.silomonitor.data.local.entity.SiloEntity
 import com.example.silomonitor.data.preferences.PreferenciasDataStore
 import com.example.silomonitor.data.remote.MonitoreoRemoto
-import com.example.silomonitor.data.remote.ServidorRechazoException
+import com.example.silomonitor.domain.errores.ServidorRechazoException
 import com.example.silomonitor.data.remote.dto.GranjaRemotaDto
 import com.example.silomonitor.data.remote.dto.SiloRemotoDto
 import com.example.silomonitor.model.DatosSilo

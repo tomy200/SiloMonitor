@@ -1,6 +1,7 @@
 package com.example.silomonitor.model
 
 import com.example.silomonitor.domain.CalculosSilo
+import com.example.silomonitor.domain.movimientos.ReglaMovimiento
 
 /** Estado del formulario "Registrar movimiento". */
 data class MovimientoUiState(
@@ -18,7 +19,7 @@ data class MovimientoUiState(
 ) {
     val cantidadKg: Double? get() = cantidad.trim().toLongOrNull()?.toDouble()
 
-    val observacionObligatoria: Boolean get() = tipo == TipoMovimiento.DESCARGA
+    val observacionObligatoria: Boolean get() = ReglaMovimiento.para(tipo).exigeObservacion
 
     /** Máximo que se puede cargar (capacidad libre) o retirar (alimento disponible). */
     val maximoPermitidoKg: Double

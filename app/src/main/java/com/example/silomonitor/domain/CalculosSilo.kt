@@ -2,6 +2,7 @@ package com.example.silomonitor.domain
 
 import com.example.silomonitor.data.local.entity.MovimientoEntity
 import com.example.silomonitor.model.EstadoSilo
+import com.example.silomonitor.domain.movimientos.ReglaMovimiento
 import com.example.silomonitor.model.TipoMovimiento
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -28,9 +29,9 @@ object CalculosSilo {
         else -> EstadoSilo.NORMAL
     }
 
-    /** Nivel del silo después de aplicar un movimiento. */
+    /** Nivel del silo después de aplicar un movimiento (polimorfismo: cada ReglaMovimiento sabe cómo aplicarse). */
     fun nivelResultante(nivelActualKg: Double, tipo: TipoMovimiento, cantidadKg: Double): Double =
-        if (tipo.sumaAlNivel) nivelActualKg + cantidadKg else nivelActualKg - cantidadKg
+        ReglaMovimiento.para(tipo).aplicar(nivelActualKg, cantidadKg)
 
     /** Promedio diario de salidas (consumos + descargas) de los últimos [dias] días. */
     fun consumoPromedioDiario(

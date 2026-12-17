@@ -13,10 +13,12 @@ import com.example.silomonitor.data.local.entity.SiloEntity
 import com.example.silomonitor.data.preferences.PreferenciasDataStore
 import com.example.silomonitor.data.remote.LecturaSiloDto
 import com.example.silomonitor.data.remote.MonitoreoRemoto
-import com.example.silomonitor.data.remote.ServidorRechazoException
+import com.example.silomonitor.domain.errores.ServidorRechazoException
 import com.example.silomonitor.data.remote.SiloApiSimulada
 import com.example.silomonitor.data.seed.DatosSimulados
 import com.example.silomonitor.domain.CalculosSilo
+import com.example.silomonitor.domain.errores.ReglaNegocioException
+import com.example.silomonitor.domain.movimientos.ReglaMovimiento
 import com.example.silomonitor.model.EstadoSilo
 import com.example.silomonitor.model.Prioridad
 import com.example.silomonitor.model.ResultadoMovimiento
@@ -138,12 +140,12 @@ class SiloRepository(
         usuario: String
     ): Result<ResultadoMovimiento> = runCatching {
         val (resultado, alertaNueva) = db.withTransaction {
-            val silo = siloDao.obtener(siloId) ?: throw IllegalArgumentException("Silo no encontrado")
-            val nuevoNivel = CalculosSilo.nivelResultante(silo.nivelKg, tipo, cantidadKg)
-            // Validación defensiva: la UI ya validó, pero la regla se vuelve a asegurar aquí
-            require(cantidadKg > 0 && nuevoNivel >= 0.0 && nuevoNivel <= silo.capacidadKg) {
-                "El movimiento deja el silo fuera de su capacidad"
-            }
+            val silo = siloDao.obtener(siloId) ?: throw ReglaNegocioException("El silo $siloId no existe")
+            // Validación defensiva: la UI ya validó, pero la regla se vuelve a asegurar aquí.
+            // Si no se cumple, lanza ReglaNegocioException con un mensaje claro.
+            val regla = ReglaMovimiento.para(tipo)
+            regla.verificar(cantidadKg, silo.nivelKg, silo.capacidadKg)
+            val nuevoNivel = regla.aplicar(silo.nivelKg, cantidadKg)
             val ahora = System.currentTimeMillis()
             movimientoDao.insertar(
                 MovimientoEntity(

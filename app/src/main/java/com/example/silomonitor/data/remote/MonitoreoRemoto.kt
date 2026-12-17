@@ -1,6 +1,5 @@
 package com.example.silomonitor.data.remote
 
-import com.example.silomonitor.data.remote.dto.ErrorRemotoDto
 import com.example.silomonitor.data.remote.dto.EstadoServicioDto
 import com.example.silomonitor.data.remote.dto.GranjaRemotaDto
 import com.example.silomonitor.data.remote.dto.SiloCrearDto
@@ -9,13 +8,8 @@ import com.example.silomonitor.data.remote.dto.SiloRemotoDto
 import com.example.silomonitor.data.remote.dto.MovimientoRequestDto
 import com.example.silomonitor.data.remote.dto.MovimientoRespuestaDto
 import com.example.silomonitor.model.TipoMovimiento
-import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import retrofit2.HttpException
-import java.io.IOException
-
-/** El servidor respondió, pero rechazó la petición (por ejemplo 400, 404 o 422). */
-class ServidorRechazoException(mensaje: String, val codigo: Int) : Exception(mensaje)
 
 /**
  * Cliente del microservicio silos-service (sistema de monitoreo real).
@@ -55,7 +49,7 @@ class MonitoreoRemoto(
 
     suspend fun eliminarSilo(urlBase: String, siloId: String) {
         val respuesta = llamar(urlBase) { eliminarSilo(siloId) }
-        if (!respuesta.isSuccessful) throw HttpException(respuesta).let { ServidorRechazoException(leerMensaje(it), it.code()) }
+        if (!respuesta.isSuccessful) throw ErroresRemotos.traducir(HttpException(respuesta))
     }
 
     /** POST /api/silos/{id}/movimientos */
@@ -70,30 +64,7 @@ class MonitoreoRemoto(
         registrarMovimiento(siloId, MovimientoRequestDto(tipo.name, cantidadKg, observacion, usuario))
     }
 
-    /**
-     * Ejecuta la llamada y unifica los errores:
-     * - sin red o servidor apagado → IOException con un mensaje claro;
-     * - respuesta de error del servidor → ServidorRechazoException con el mensaje que envió Spring Boot.
-     */
-    private suspend fun <T> llamar(urlBase: String, bloque: suspend SilosApiService.() -> T): T {
-        try {
-            return crearServicio(urlBase).bloque()
-        } catch (e: HttpException) {
-            throw ServidorRechazoException(leerMensaje(e), e.code())
-        } catch (e: IOException) {
-            throw IOException("No se pudo conectar con el servidor ($urlBase)", e)
-        }
-    }
-
-    private fun leerMensaje(e: HttpException): String {
-        val cuerpo = runCatching { e.response()?.errorBody()?.string() }.getOrNull()
-        val error = runCatching { gson.fromJson(cuerpo, ErrorRemotoDto::class.java) }.getOrNull()
-        return error?.errores?.values?.firstOrNull()
-            ?: error?.mensaje
-            ?: "El servidor respondió con error ${e.code()}"
-    }
-
-    private companion object {
-        val gson = Gson()
-    }
+    /** Ejecuta la llamada con el manejo de errores común (ver ErroresRemotos). */
+    private suspend fun <T> llamar(urlBase: String, bloque: suspend SilosApiService.() -> T): T =
+        ErroresRemotos.llamar(urlBase) { crearServicio(urlBase).bloque() }
 }

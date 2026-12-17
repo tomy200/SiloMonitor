@@ -1,7 +1,7 @@
 package com.example.silomonitor.remoto
 
 import com.example.silomonitor.data.remote.MonitoreoRemoto
-import com.example.silomonitor.data.remote.ServidorRechazoException
+import com.example.silomonitor.domain.errores.ServidorRechazoException
 import com.example.silomonitor.data.remote.SilosApiService
 import com.example.silomonitor.data.remote.dto.EstadoServicioDto
 import com.example.silomonitor.data.remote.dto.SiloRemotoDto

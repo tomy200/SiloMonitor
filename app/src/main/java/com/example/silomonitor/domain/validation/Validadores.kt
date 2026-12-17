@@ -1,5 +1,6 @@
 package com.example.silomonitor.domain.validation
 
+import com.example.silomonitor.domain.movimientos.ReglaMovimiento
 import com.example.silomonitor.model.Prioridad
 import com.example.silomonitor.model.Rol
 import com.example.silomonitor.model.TipoIncidencia
@@ -190,19 +191,12 @@ object Validadores {
         capacidadKg: Double
     ): String? {
         val valorTexto = texto.trim()
-        val capacidadLibre = (capacidadKg - nivelActualKg).coerceAtLeast(0.0)
-        // Solo se evalúa como número cuando el texto pasó la validación de formato
-        val valor: Double = valorTexto.toLongOrNull()?.toDouble() ?: 0.0
         return when {
             valorTexto.isEmpty() -> "Ingresa la cantidad en kilos"
             !REGEX_ENTERO.matches(valorTexto) -> "Ingresa solo números enteros (sin puntos ni comas)"
             valorTexto.length > CANTIDAD_MAX_DIGITOS -> "La cantidad es demasiado grande"
-            valor <= 0.0 -> "La cantidad debe ser mayor a 0"
-            tipo == TipoMovimiento.CARGA && valor > capacidadLibre ->
-                "Supera la capacidad libre del silo (máx. ${Formatos.kg(capacidadLibre)})"
-            tipo != TipoMovimiento.CARGA && valor > nivelActualKg ->
-                "Supera el alimento disponible (máx. ${Formatos.kg(nivelActualKg)})"
-            else -> null
+            // El límite depende del tipo: lo resuelve la subclase de ReglaMovimiento (polimorfismo)
+            else -> ReglaMovimiento.para(tipo).validar(valorTexto.toDouble(), nivelActualKg, capacidadKg)
         }
     }
 

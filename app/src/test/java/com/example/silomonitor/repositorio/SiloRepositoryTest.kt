@@ -9,7 +9,7 @@ import com.example.silomonitor.data.local.SiloDatabase
 import com.example.silomonitor.data.preferences.PreferenciasDataStore
 import com.example.silomonitor.data.remote.LecturaSiloDto
 import com.example.silomonitor.data.remote.MonitoreoRemoto
-import com.example.silomonitor.data.remote.ServidorRechazoException
+import com.example.silomonitor.domain.errores.ServidorRechazoException
 import com.example.silomonitor.data.remote.SiloApiSimulada
 import com.example.silomonitor.model.EstadoSilo
 import com.example.silomonitor.model.Prioridad
